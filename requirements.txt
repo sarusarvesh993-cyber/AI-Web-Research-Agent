@@ -1,0 +1,6 @@
+streamlit
+python-dotenv
+openai
+duckduckgo-search
+requests
+trafilatura
