@@ -1,15 +1,13 @@
-import streamlit as st
-from agent import run_research_agent
+import html
 
+import streamlit as st
+
+from agent import MAX_QUESTION_CHARS, run_research_agent
 
 # -----------------------------
 # Page configuration
 # -----------------------------
-st.set_page_config(
-    page_title="AI Web Research Agent",
-    page_icon="🧠",
-    layout="wide"
-)
+st.set_page_config(page_title="AI Web Research Agent", page_icon="🧠", layout="wide")
 
 
 # -----------------------------
@@ -180,7 +178,7 @@ st.markdown(
     }
     </style>
     """,
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
 )
 
 
@@ -237,7 +235,7 @@ with st.sidebar:
         <span class="badge">Trafilatura</span>
         <span class="badge">Requests</span>
         """,
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
     st.divider()
@@ -288,7 +286,7 @@ st.markdown(
         </div>
     </div>
     """,
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
 )
 
 
@@ -302,10 +300,10 @@ with metric_col1:
         """
         <div class="metric-card">
             <div class="metric-title">Agent Pattern</div>
-            <div class="metric-value">ReAct-style</div>
+            <div class="metric-value">Source-first</div>
         </div>
         """,
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
 with metric_col2:
@@ -316,7 +314,7 @@ with metric_col2:
             <div class="metric-value">Search + Fetch</div>
         </div>
         """,
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
 with metric_col3:
@@ -327,7 +325,7 @@ with metric_col3:
             <div class="metric-value">Markdown Report</div>
         </div>
         """,
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
 with metric_col4:
@@ -338,7 +336,7 @@ with metric_col4:
             <div class="metric-value">URL Tracked</div>
         </div>
         """,
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
 st.write("")
@@ -360,7 +358,8 @@ with left_col:
         value=st.session_state.question,
         placeholder="Example: Research Pinecone vector database pricing and summarize the plans, free tier, and limitations with sources.",
         height=150,
-        label_visibility="collapsed"
+        max_chars=MAX_QUESTION_CHARS,
+        label_visibility="collapsed",
     )
 
     st.session_state.question = question
@@ -370,7 +369,7 @@ with left_col:
         min_value=3,
         max_value=8,
         value=6,
-        help="Higher values allow deeper research but may take longer."
+        help="Higher values allow deeper research but may take longer.",
     )
 
     st.markdown(
@@ -379,12 +378,12 @@ with left_col:
         Tip: For best results, ask specific questions and mention what you want compared or researched.
         </div>
         """,
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
     run_button = st.button("🚀 Run Research Agent", type="primary", use_container_width=True)
 
-    st.markdown('</div>', unsafe_allow_html=True)
+    st.markdown("</div>", unsafe_allow_html=True)
 
     st.markdown('<div class="section-card">', unsafe_allow_html=True)
     st.subheader("📌 What This Agent Does")
@@ -401,7 +400,7 @@ with left_col:
         """
     )
 
-    st.markdown('</div>', unsafe_allow_html=True)
+    st.markdown("</div>", unsafe_allow_html=True)
 
 
 with right_col:
@@ -416,10 +415,10 @@ with right_col:
         The activity feed shows what the agent is doing: planning, searching, reading, skipping, and writing.
         </div>
         """,
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
-    st.markdown('</div>', unsafe_allow_html=True)
+    st.markdown("</div>", unsafe_allow_html=True)
 
 
 # -----------------------------
@@ -429,8 +428,7 @@ if run_button:
     if not question.strip():
         st.warning("Please enter a research question first.")
     else:
-        final_report = ""
-        activity_messages = []
+        st.session_state.last_report = ""
 
         with activity_placeholder:
             st.markdown(
@@ -439,31 +437,25 @@ if run_button:
                     🚦 Agent started. Preparing research workflow...
                 </div>
                 """,
-                unsafe_allow_html=True
+                unsafe_allow_html=True,
             )
 
         try:
             with st.spinner("Agent is researching... This may take a minute."):
-                for event in run_research_agent(
-                    question=question,
-                    max_tool_calls=max_tool_calls
-                ):
+                for event in run_research_agent(question=question, max_tool_calls=max_tool_calls):
                     if event["type"] == "activity":
-                        activity_messages.append(event["content"])
-
                         with activity_placeholder:
                             st.markdown(
                                 f"""
                                 <div class="activity-card">
-                                    {event["content"]}
+                                    {html.escape(event["content"])}
                                 </div>
                                 """,
-                                unsafe_allow_html=True
+                                unsafe_allow_html=True,
                             )
 
                     elif event["type"] == "final":
-                        final_report = event["content"]
-                        st.session_state.last_report = final_report
+                        st.session_state.last_report = event["content"]
 
             st.markdown(
                 """
@@ -471,18 +463,22 @@ if run_button:
                     ✅ Research complete! Final report generated below.
                 </div>
                 """,
-                unsafe_allow_html=True
+                unsafe_allow_html=True,
             )
 
         except Exception as e:
             error_text = str(e)
 
             if "OPENROUTER_API_KEY" in error_text:
-                st.error("OpenRouter API key is missing. Please check your .env file or Streamlit secrets.")
+                st.error(
+                    "OpenRouter API key is missing. Please check your .env file or Streamlit secrets."
+                )
 
             elif "quota" in error_text.lower() or "rate" in error_text.lower():
                 st.error("API rate limit or quota issue.")
-                st.info("Try again later, reduce tool calls, or check your OpenRouter credits/model.")
+                st.info(
+                    "Try again later, reduce tool calls, or check your OpenRouter credits/model."
+                )
 
             else:
                 st.error("Something went wrong while running the agent.")
@@ -504,7 +500,7 @@ if st.session_state.last_report:
         data=st.session_state.last_report,
         file_name="research_report.md",
         mime="text/markdown",
-        use_container_width=True
+        use_container_width=True,
     )
 
 
@@ -517,5 +513,5 @@ st.markdown(
         Built by Sarvesh · Project 2 of AI Engineer Portfolio · AI Web Research Agent
     </div>
     """,
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
 )
