@@ -28,21 +28,31 @@ def get_secret(name: str, default=None):
         return default
 
 
-OPENROUTER_API_KEY = get_secret("OPENROUTER_API_KEY")
-OPENROUTER_MODEL = get_secret("OPENROUTER_MODEL", "openai/gpt-4o-mini")
+OPENROUTER_MODEL = get_secret("OPENROUTER_MODEL", "openrouter/free")
 
-if not OPENROUTER_API_KEY:
-    raise ValueError("OPENROUTER_API_KEY not found. Please add it to your .env file.")
 
-client = OpenAI(
-    base_url="https://openrouter.ai/api/v1",
-    api_key=OPENROUTER_API_KEY,
-    default_headers={
-        "HTTP-Referer": "http://localhost:8501",
-        "X-Title": "AI Web Research Agent",
-    },
-)
+def get_openrouter_client() -> OpenAI:
+    """
+    Create the OpenRouter client only when the model is called.
 
+    This allows the module and unit tests to be imported without requiring
+    an API key.
+    """
+    api_key = get_secret("OPENROUTER_API_KEY")
+
+    if not api_key:
+        raise ValueError(
+            "OPENROUTER_API_KEY not found. Please add it to your .env file."
+        )
+
+    return OpenAI(
+        base_url="https://openrouter.ai/api/v1",
+        api_key=api_key,
+        default_headers={
+            "HTTP-Referer": "http://localhost:8501",
+            "X-Title": "AI Web Research Agent",
+        },
+    )
 
 def build_search_queries(question: str) -> list[str]:
     """
@@ -224,6 +234,8 @@ Mention whether each source was fetched/read or only found in search results.
 ## What I Could Not Verify
 Mention missing, uncertain, or not directly verified details.
 """
+
+    client = get_openrouter_client()
 
     response = client.chat.completions.create(
         model=OPENROUTER_MODEL,
