@@ -1,0 +1,14 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-config --strict-markers"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "BLE", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"app.py" = ["BLE001", "E501"]
+"tests/*" = ["S101"]

@@ -1,6 +1,6 @@
-streamlit
-python-dotenv
-openai
-duckduckgo-search
-requests
-trafilatura
+streamlit==1.61.1
+python-dotenv==1.2.2
+openai==2.53.0
+ddgs==9.14.4
+requests==2.34.2
+trafilatura==2.2.0
