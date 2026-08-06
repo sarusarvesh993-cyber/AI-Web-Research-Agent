@@ -2,9 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main, interview-ready]
+    branches:
+      - main
+      - interview-ready
   pull_request:
-    branches: [main]
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -13,35 +16,49 @@ jobs:
   quality:
     runs-on: ubuntu-latest
 
+    env:
+      PYTHONPATH: ${{ github.workspace }}
+
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Show environment
+        run: |
+          python --version
+          python -m pip --version
+          pwd
+          find . -maxdepth 2 -type f | sort
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt -r requirements-dev.txt
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+          python -m pip check
 
       - name: Compile
         run: python -m compileall -q agent.py app.py tools.py tests
 
       - name: Lint
-        run: ruff check .
+        run: python -m ruff check .
 
       - name: Check formatting
-        run: ruff format --check .
+        run: python -m ruff format --check .
 
       - name: Test
-        run: pytest -q
+        run: python -m pytest -vv tests
 
       - name: Security scan
-        run: bandit -q -r agent.py app.py tools.py
+        run: python -m bandit -q -r agent.py app.py tools.py
 
       - name: Dependency audit
-        run: pip-audit -r requirements.txt
+        run: python -m pip_audit -r requirements.txt
